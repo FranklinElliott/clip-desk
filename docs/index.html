@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Clip Desk — Twitch clips to viral posts</title>
+  <meta name="description" content="Find Twitch clips, score viral potential, draft X/TikTok/Shorts/Reels captions, queue posts." />
+  <meta name="theme-color" content="#0a0a0b" />
+  <style>
+    :root {
+      --bg: #0a0a0b; --surface: #121214; --surface-2: #1a1a1e; --surface-3: #222228;
+      --fg: #f4f4f5; --muted: #a1a1aa; --subtle: #71717a;
+      --primary: #e4e4e7; --primary-fg: #0a0a0b;
+      --border: #27272a; --border-strong: #3f3f46;
+      --danger: #f87171; --radius: 16px;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg); color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+    }
+    button, [role="button"] { cursor: pointer; font: inherit; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    input, textarea { font: inherit; color: var(--fg); }
+    a { color: inherit; }
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 0 16px 40px; }
+    @media (min-width: 640px) { .wrap { padding: 0 24px 48px; } }
+    header.app {
+      position: sticky; top: 0; z-index: 30;
+      border-bottom: 1px solid var(--border);
+      background: color-mix(in srgb, var(--bg) 90%, transparent);
+      backdrop-filter: blur(12px);
+    }
+    .bar {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+    }
+    @media (min-width: 640px) { .bar { padding: 12px 24px; } }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      display: grid; place-items: center; font-weight: 700; font-size: 14px;
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 12px; color: var(--muted); }
+    .ml-auto { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .pill {
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 4px 10px; font-size: 12px; color: var(--muted);
+    }
+    .btn {
+      height: 40px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--fg); font-size: 14px; font-weight: 500;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background .15s, border-color .15s, transform .1s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:active { transform: scale(.98); }
+    .btn-primary {
+      background: var(--primary); color: var(--primary-fg);
+      border-color: transparent; font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(.96); background: var(--primary); }
+    .btn-icon { width: 40px; padding: 0; justify-content: center; }
+    .layout {
+      display: grid; gap: 16px; padding-top: 16px;
+    }
+    @media (min-width: 1024px) {
+      .layout { grid-template-columns: 1fr 380px; gap: 24px; padding-top: 24px; }
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+    }
+    @media (min-width: 640px) { .card { padding: 20px; } }
+    label.field { display: block; }
+    label.field span {
+      display: block; margin-bottom: 6px;
+      font-size: 12px; font-weight: 500; color: var(--muted);
+    }
+    .input {
+      width: 100%; height: 44px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg);
+      padding: 0 12px; outline: none;
+    }
+    .input:focus { border-color: var(--border-strong); }
+    textarea.input {
+      height: auto; padding: 10px 12px; resize: vertical;
+      font-family: var(--mono); font-size: 12px; line-height: 1.5;
+      border-radius: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    .grow { flex: 1; min-width: 180px; }
+    .chip {
+      height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); font-size: 12px; font-weight: 500;
+    }
+    .chip.on { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+    .grid {
+      display: grid; gap: 12px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 640px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 1280px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+    .clip {
+      text-align: left; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--surface);
+      overflow: hidden; padding: 0; color: inherit;
+      transition: border-color .15s, background .15s;
+    }
+    .clip:hover { border-color: var(--border-strong); background: var(--surface-2); }
+    .clip.active { border-color: var(--border-strong); box-shadow: inset 0 0 0 1px var(--border-strong); }
+    .thumb {
+      aspect-ratio: 16/9; background: linear-gradient(145deg, var(--surface-3), var(--bg));
+      position: relative; display: grid; place-items: center;
+    }
+    .thumb .meta {
+      position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px;
+    }
+    .badge {
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      backdrop-filter: blur(6px); border-radius: 6px;
+      padding: 2px 6px; font-size: 11px; font-variant-numeric: tabular-nums;
+    }
+    .score {
+      position: absolute; right: 8px; top: 8px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 6px; padding: 2px 6px; font-size: 11px; font-weight: 600;
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+    }
+    .score.hot { background: var(--fg); color: var(--bg); }
+    .clip-body { padding: 12px; }
+    .clip-body h3 {
+      margin: 0; font-size: 14px; font-weight: 500; line-height: 1.35;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .clip-body .sub {
+      margin-top: 6px; display: flex; justify-content: space-between; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .aside { display: flex; flex-direction: column; gap: 16px; }
+    @media (min-width: 1024px) {
+      .aside { position: sticky; top: 72px; align-self: start; }
+    }
+    .hook-btn {
+      width: 100%; text-align: left; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg);
+      color: var(--muted); padding: 10px 12px; font-size: 13px;
+    }
+    .hook-btn.on { border-color: var(--border-strong); background: var(--surface-2); color: var(--fg); }
+    .tips { margin: 0; padding: 0; list-style: none; }
+    .tips li {
+      display: flex; gap: 8px; font-size: 13px; color: var(--muted);
+      line-height: 1.4; margin-bottom: 8px;
+    }
+    .tips li::before {
+      content: ""; width: 6px; height: 6px; margin-top: 6px;
+      border-radius: 99px; background: var(--border-strong); flex-shrink: 0;
+    }
+    .err {
+      margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+      background: color-mix(in srgb, var(--danger) 12%, transparent);
+      color: var(--danger); font-size: 13px;
+    }
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50;
+      background: color-mix(in srgb, var(--bg) 70%, transparent);
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 640px) {
+      .modal-bg { align-items: center; padding: 16px; }
+    }
+    .modal {
+      width: 100%; max-width: 520px; max-height: 90dvh; overflow: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px 16px 0 0; padding: 20px; position: relative; z-index: 1;
+    }
+    @media (min-width: 640px) { .modal { border-radius: 16px; } }
+    .modal h2 { margin: 0; font-size: 16px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    footer {
+      border-top: 1px solid var(--border); padding: 24px;
+      text-align: center; font-size: 12px; color: var(--subtle);
+    }
+    .toast {
+      position: fixed; left: 50%; top: 16px; transform: translateX(-50%) translateY(-120%);
+      background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 100;
+      transition: transform .25s cubic-bezier(.22,1,.36,1); pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .range { width: 100%; accent-color: #d4d4d8; }
+    .count { font-size: 11px; color: var(--subtle); text-align: right; font-variant-numeric: tabular-nums; }
+    .empty {
+      border: 1px dashed var(--border); border-radius: var(--radius);
+      padding: 48px 20px; text-align: center; color: var(--muted); font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+  <header class="app">
+    <div class="bar">
+      <div class="logo">CD</div>
+      <div class="brand">
+        <h1>Clip Desk</h1>
+        <p>Find peaks · draft posts · ship shorts</p>
+      </div>
+      <div class="ml-auto">
+        <span class="pill" id="modePill">Demo mode</span>
+        <button type="button" class="btn" id="btnQueue">Queue <span id="qCount"></span></button>
+        <button type="button" class="btn btn-icon" id="btnSettings" aria-label="Settings">⚙</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="layout">
+      <section>
+        <div class="card" style="margin-bottom:16px">
+          <div class="row">
+            <label class="field grow">
+              <span>Channel login</span>
+              <input class="input" id="channel" value="creeationally" placeholder="creeationally" />
+            </label>
+            <button type="button" class="btn btn-primary" id="btnLoad">Load clips</button>
+            <button type="button" class="btn" id="btnDemo">Demo</button>
+          </div>
+          <div id="err" class="err" style="display:none"></div>
+          <div class="row" style="margin-top:14px">
+            <input class="input grow" id="filter" placeholder="Filter title, game, creator…" style="height:40px" />
+            <button type="button" class="chip on" data-sort="viral">Viral score</button>
+            <button type="button" class="chip" data-sort="views">Views</button>
+            <button type="button" class="chip" data-sort="newest">Newest</button>
+            <button type="button" class="chip" data-sort="shortest">Shortest</button>
+          </div>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div id="empty" class="empty" style="display:none;margin-top:12px">No clips match</div>
+      </section>
+
+      <aside class="aside" id="aside"></aside>
+    </div>
+  </div>
+  <footer>Clip Desk · pick the peak · caption for mute · post while it’s hot · <a href="https://github.com/FranklinElliott">FranklinElliott</a></footer>
+
+  <div id="modals"></div>
+
+  <script>
+(function () {
+  const STORE = "clip-desk-pages-v1";
+  const DEMO = [
+    { id: "d1", url: "https://clips.twitch.tv/", title: "1v3 clutch with 3 HP left — chat lost it", broadcasterName: "Creeationally", creatorName: "Creeationally", gameName: "Call of Duty", viewCount: 12840, duration: 18.4, createdAt: new Date(Date.now()-5*3600e3).toISOString() },
+    { id: "d2", url: "https://clips.twitch.tv/", title: "Perfect setup… and then THIS happens", broadcasterName: "Creeationally", creatorName: "mod_clip", gameName: "Black Ops", viewCount: 9201, duration: 12.1, createdAt: new Date(Date.now()-22*3600e3).toISOString() },
+    { id: "d3", url: "https://clips.twitch.tv/", title: "The most confident push of the night", broadcasterName: "Creeationally", creatorName: "viewer42", gameName: "Warzone", viewCount: 5402, duration: 24.8, createdAt: new Date(Date.now()-2*86400e3).toISOString() },
+    { id: "d4", url: "https://clips.twitch.tv/", title: "When the plan meets reality", broadcasterName: "Creeationally", creatorName: "Creeationally", gameName: "Variety", viewCount: 21003, duration: 15.0, createdAt: new Date(Date.now()-8*3600e3).toISOString() },
+    { id: "d5", url: "https://clips.twitch.tv/", title: "Insane ace — no audio needed", broadcasterName: "Creeationally", creatorName: "clip_bot", gameName: "FPS", viewCount: 3310, duration: 29.2, createdAt: new Date(Date.now()-30*3600e3).toISOString() },
+    { id: "d6", url: "https://clips.twitch.tv/", title: "Full fight — needs a hard trim for Shorts", broadcasterName: "Creeationally", creatorName: "editor", gameName: "Battle Royale", viewCount: 890, duration: 52.0, createdAt: new Date(Date.now()-4*86400e3).toISOString() },
+  ];
+
+  const HOOKS = {
+    shock: (c) => ["This moment should not be legal", "Nobody was ready for this", "I rewound this 4 times"],
+    curiosity: (c) => ["Watch the last few seconds", "You will not guess how this ends", "The setup is quiet. The ending is not."],
+    clutch: () => ["Clutch or kick?", "One life. One chance.", "This is why we watch live"],
+    fail: () => ["The confidence was unmatched", "Almost legendary… almost", "Peak gaming right here"],
+    reaction: (c) => [c.broadcasterName + "'s face says everything", "Chat broke for a reason", "The reaction is the content"],
+    challenge: () => ["Try not to scream", "Rate this play 1–10", "Would you take this fight?"],
+  };
+
+  let state = {
+    settings: {
+      defaultChannel: "creeationally",
+      channelHandle: "creeationally",
+      xHandle: "dies_nox",
+      hashtagPack: "#Twitch #Gaming #Clips #Streamer",
+    },
+    queue: [],
+    favorites: [],
+    clips: DEMO.slice(),
+    selectedId: DEMO[0].id,
+    sort: "viral",
+    filter: "",
+    hookStyle: "shock",
+    platform: "x",
+    hook: "",
+    caption: "",
+    trimStart: 0,
+    trimEnd: 100,
+    mode: "demo",
+  };
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE) || "null");
+    if (raw) {
+      state.settings = { ...state.settings, ...raw.settings };
+      state.queue = raw.queue || [];
+      state.favorites = raw.favorites || [];
+    }
+  } catch {}
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        settings: state.settings,
+        queue: state.queue,
+        favorites: state.favorites,
+      }));
+    } catch {}
+  }
+
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1600);
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&","<":"<",">":">","\"":""","'":"&#39;" }[c]));
+  }
+
+  function formatViews(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+    return String(n);
+  }
+  function formatDuration(sec) {
+    const s = Math.max(0, Math.round(sec));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function relativeTime(iso) {
+    const h = Math.floor((Date.now() - new Date(iso).getTime()) / 3600e3);
+    if (h < 1) return "just now";
+    if (h < 24) return h + "h ago";
+    return Math.floor(h / 24) + "d ago";
+  }
+  function viralScore(c) {
+    const len = c.duration;
+    const lengthScore = len >= 7 && len <= 28 ? 35 : len > 28 && len <= 45 ? 25 : len < 7 ? 10 : 12;
+    const viewScore = Math.min(40, Math.log10(Math.max(c.viewCount, 1) + 1) * 12);
+    const t = c.title.toLowerCase();
+    const words = ["clutch","insane","wtf","fail","win","rage","almost","perfect","crazy","no way","1v","ace","comeback"];
+    const energy = words.some((w) => t.includes(w)) ? 20 : 8;
+    const fresh = Date.now() - new Date(c.createdAt).getTime() < 48 * 3600e3 ? 5 : 0;
+    return Math.round(Math.min(99, lengthScore + viewScore + energy + fresh));
+  }
+  function scoreLabel(s) {
+    if (s >= 80) return "Hot";
+    if (s >= 65) return "Strong";
+    if (s >= 50) return "Solid";
+    if (s >= 35) return "OK";
+    return "Raw";
+  }
+  function buildCaption(clip, platform, hook) {
+    const tags = state.settings.hashtagPack;
+    const streamer = state.settings.channelHandle || clip.broadcasterName;
+    const link = "\n\n" + (clip.url || "https://twitch.tv/" + streamer);
+    if (platform === "x") {
+      return (hook + "\n\n" + clip.title + "\n\n@" + streamer.replace(/^@/, "") + link + "\n" + tags).slice(0, 280);
+    }
+    if (platform === "tiktok") {
+      return hook + "\n\n" + clip.title + "\n\nFull stream: twitch.tv/" + streamer.replace(/^@/, "") + "\n\n" + tags + " #FYP #GamingClips #TwitchClips";
+    }
+    if (platform === "youtube") {
+      return hook + " | " + clip.title + "\n\nClipped from " + clip.broadcasterName + "'s stream.\nWatch live: https://twitch.tv/" + streamer.replace(/^@/, "") + "\n\n" + tags + "\n\n#Shorts #Twitch #Gaming";
+    }
+    return hook + "\n\n" + clip.title + "\n\nFrom @" + streamer.replace(/^@/, "") + " on Twitch" + link + "\n\n" + tags + " #Reels #Gaming #Clips";
+  }
+  function tips(clip) {
+    const t = [];
+    if (clip.duration > 35) t.push("Trim to the peak 12–25s — cut setup, end on the punchline.");
+    else if (clip.duration < 8) t.push("Short is good — burn a bold hook on-screen in the first second.");
+    else t.push("Length is in the sweet zone. Keep the first 1–2s high-energy.");
+    t.push("Add burned-in captions — most people watch muted.");
+    t.push("Export 9:16 for TikTok / Reels / Shorts; keep action centered.");
+    t.push("One idea per clip. If there are two jokes, make two posts.");
+    return t;
+  }
+
+  function selected() {
+    return state.clips.find((c) => c.id === state.selectedId) || null;
+  }
+
+  function sortedClips() {
+    let list = state.clips.slice();
+    const q = state.filter.trim().toLowerCase();
+    if (q) {
+      list = list.filter((c) =>
+        c.title.toLowerCase().includes(q) ||
+        (c.gameName || "").toLowerCase().includes(q) ||
+        (c.creatorName || "").toLowerCase().includes(q)
+      );
+    }
+    list.sort((a, b) => {
+      if (state.sort === "views") return b.viewCount - a.viewCount;
+      if (state.sort === "newest") return new Date(b.createdAt) - new Date(a.createdAt);
+      if (state.sort === "shortest") return a.duration - b.duration;
+      return viralScore(b) - viralScore(a);
+    });
+    return list;
+  }
+
+  function reseedCaption() {
+    const clip = selected();
+    if (!clip) return;
+    const hooks = HOOKS[state.hookStyle](clip);
+    if (!state.hook || true) {
+      state.hook = hooks[0];
+    }
+    state.caption = buildCaption(clip, state.platform, state.hook);
+  }
+
+  async function copy(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(label || "Copied");
+    } catch {
+      prompt("Copy:", text);
+    }
+  }
+
+  function renderGrid() {
+    const list = sortedClips();
+    const grid = document.getElementById("grid");
+    const empty = document.getElementById("empty");
+    empty.style.display = list.length ? "none" : "block";
+    grid.innerHTML = list.map((c) => {
+      const score = viralScore(c);
+      return `<button type="button" class="clip ${c.id === state.selectedId ? "active" : ""}" data-id="${esc(c.id)}">
+        <div class="thumb">
+          <span style="color:var(--subtle);font-size:12px">${esc(c.gameName || "Clip")}</span>
+          <div class="meta">
+            <span class="badge">${formatDuration(c.duration)}</span>
+            <span class="badge">${formatViews(c.viewCount)} views</span>
+          </div>
+          <div class="score ${score >= 70 ? "hot" : ""}">🔥 ${score}</div>
+        </div>
+        <div class="clip-body">
+          <h3>${esc(c.title)}</h3>
+          <div class="sub"><span>${esc(c.gameName || "Game")} · ${relativeTime(c.createdAt)}</span><span>${scoreLabel(score)}</span></div>
+        </div>
+      </button>`;
+    }).join("");
+    grid.querySelectorAll(".clip").forEach((btn) => {
+      btn.onclick = () => {
+        state.selectedId = btn.getAttribute("data-id");
+        state.trimStart = 0; state.trimEnd = 100;
+        reseedCaption();
+        render();
+      };
+    });
+  }
+
+  function renderAside() {
+    const clip = selected();
+    const aside = document.getElementById("aside");
+    if (!clip) {
+      aside.innerHTML = `<div class="empty">Select a clip to draft posts</div>`;
+      return;
+    }
+    const score = viralScore(clip);
+    const hooks = HOOKS[state.hookStyle](clip);
+    const platforms = [["x","X"],["tiktok","TikTok"],["youtube","Shorts"],["instagram","Reels"]];
+    const styles = [["shock","Shock"],["curiosity","Curiosity"],["clutch","Clutch"],["fail","Fail"],["reaction","Reaction"],["challenge","Challenge"]];
+    const fav = state.favorites.includes(clip.id);
+
+    aside.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:start">
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--subtle);font-weight:600">Selected</div>
+            <h2 style="margin:4px 0 0;font-size:16px;line-height:1.3">${esc(clip.title)}</h2>
+          </div>
+          <button type="button" class="btn btn-icon" id="btnFav">${fav ? "♥" : "♡"}</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;font-size:12px;color:var(--muted)">
+          <span class="badge" style="position:static">${formatDuration(clip.duration)}</span>
+          <span class="badge" style="position:static">${formatViews(clip.viewCount)} views</span>
+          <span class="badge" style="position:static">Score ${score} · ${scoreLabel(score)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Suggested trim ${state.trimStart}% – ${state.trimEnd}%</div>
+        <div class="row">
+          <label class="field grow"><span>Start</span><input type="range" class="range" id="trimS" min="0" max="90" value="${state.trimStart}" /></label>
+          <label class="field grow"><span>End</span><input type="range" class="range" id="trimE" min="10" max="100" value="${state.trimEnd}" /></label>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <a class="btn" href="${esc(clip.url)}" target="_blank" rel="noreferrer">Open clip</a>
+          <button type="button" class="btn" id="btnCopyUrl">Copy URL</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:10px">Viral draft</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Hook style</div>
+        <div class="row" style="margin-bottom:12px">${styles.map(([id,l]) => `<button type="button" class="chip ${state.hookStyle===id?"on":""}" data-style="${id}">${l}</button>`).join("")}</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Suggested hooks</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+          ${hooks.map((h) => `<button type="button" class="hook-btn ${state.hook===h?"on":""}" data-hook="${esc(h)}">${esc(h)}</button>`).join("")}
+        </div>
+        <label class="field" style="margin-bottom:12px"><span>Custom hook</span>
+          <input class="input" id="hookIn" value="${esc(state.hook)}" style="height:40px" />
+        </label>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Platform</div>
+        <div class="row" style="margin-bottom:12px">${platforms.map(([id,l]) => `<button type="button" class="chip ${state.platform===id?"on":""}" data-plat="${id}">${l}</button>`).join("")}</div>
+        <label class="field"><span>Caption draft</span>
+          <textarea class="input" id="capIn" rows="7">${esc(state.caption)}</textarea>
+          <div class="count">${state.caption.length}${state.platform==="x"?" / 280":" chars"}</div>
+        </label>
+        <button type="button" class="btn btn-primary" style="width:100%;height:44px;margin-top:8px" id="btnCopyCap">Copy caption</button>
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="btn grow" id="btnAddQ">Queue</button>
+          <a class="btn grow" id="btnOpenX" target="_blank" rel="noreferrer" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(state.caption)}">Open X</a>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:8px">Make it scroll-proof</div>
+        <ul class="tips">${tips(clip).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      </div>`;
+
+    document.getElementById("btnFav").onclick = () => {
+      state.favorites = fav ? state.favorites.filter((x) => x !== clip.id) : [...state.favorites, clip.id];
+      save(); renderAside();
+    };
+    document.getElementById("trimS").oninput = (e) => {
+      state.trimStart = +e.target.value;
+      if (state.trimStart >= state.trimEnd) state.trimEnd = Math.min(100, state.trimStart + 10);
+      renderAside();
+    };
+    document.getElementById("trimE").oninput = (e) => {
+      state.trimEnd = +e.target.value;
+      if (state.trimEnd <= state.trimStart) state.trimStart = Math.max(0, state.trimEnd - 10);
+      renderAside();
+    };
+    document.getElementById("btnCopyUrl").onclick = () => copy(clip.url, "Clip URL copied");
+    aside.querySelectorAll("[data-style]").forEach((b) => {
+      b.onclick = () => { state.hookStyle = b.getAttribute("data-style"); reseedCaption(); renderAside(); };
+    });
+    aside.querySelectorAll("[data-hook]").forEach((b) => {
+      b.onclick = () => {
+        state.hook = b.getAttribute("data-hook");
+        state.caption = buildCaption(clip, state.platform, state.hook);
+        renderAside();
+      };
+    });
+    aside.querySelectorAll("[data-plat]").forEach((b) => {
+      b.onclick = () => {
+        state.platform = b.getAttribute("data-plat");
+        state.caption = buildCaption(clip, state.platform, state.hook);
+        renderAside();
+      };
+    });
+    document.getElementById("hookIn").oninput = (e) => {
+      state.hook = e.target.value;
+      state.caption = buildCaption(clip, state.platform, state.hook);
+      document.getElementById("capIn").value = state.caption;
+    };
+    document.getElementById("capIn").oninput = (e) => { state.caption = e.target.value; };
+    document.getElementById("btnCopyCap").onclick = () => copy(state.caption, state.platform === "x" ? "X post copied" : "Caption copied");
+    document.getElementById("btnAddQ").onclick = () => {
+      state.queue = [{
+        clip, hook: state.hook, caption: state.caption, platform: state.platform,
+        notes: `Trim ${state.trimStart}%–${state.trimEnd}% · ${scoreLabel(score)}`,
+        addedAt: Date.now(),
+      }, ...state.queue.filter((x) => x.clip.id !== clip.id)];
+      save();
+      document.getElementById("qCount").textContent = state.queue.length ? "(" + state.queue.length + ")" : "";
+      toast("Added to post queue");
+    };
+  }
+
+  function render() {
+    document.getElementById("modePill").textContent = state.mode === "demo" ? "Demo mode" : "Custom list";
+    document.getElementById("qCount").textContent = state.queue.length ? "(" + state.queue.length + ")" : "";
+    document.querySelectorAll("[data-sort]").forEach((b) => {
+      b.classList.toggle("on", b.getAttribute("data-sort") === state.sort);
+    });
+    renderGrid();
+    renderAside();
+  }
+
+  document.getElementById("btnDemo").onclick = () => {
+    state.mode = "demo";
+    state.clips = DEMO.slice();
+    state.selectedId = DEMO[0].id;
+    reseedCaption();
+    document.getElementById("err").style.display = "none";
+    toast("Demo clips loaded");
+    render();
+  };
+
+  document.getElementById("btnLoad").onclick = () => {
+    const err = document.getElementById("err");
+    err.style.display = "block";
+    err.innerHTML = "Live Helix API needs a server proxy (CORS). Use <strong>Demo</strong> here, or deploy the full Clip Desk app (TanStack + server functions) from the source package. Settings still store your handles/hashtags for drafts.";
+  };
+
+  document.getElementById("filter").oninput = (e) => { state.filter = e.target.value; renderGrid(); };
+  document.querySelectorAll("[data-sort]").forEach((b) => {
+    b.onclick = () => { state.sort = b.getAttribute("data-sort"); render(); };
+  });
+  document.getElementById("channel").value = state.settings.defaultChannel || "creeationally";
+
+  document.getElementById("btnSettings").onclick = () => {
+    const m = document.getElementById("modals");
+    m.innerHTML = `<div class="modal-bg"><div class="modal">
+      <div class="modal-head"><h2>Settings</h2><button type="button" class="btn btn-icon" id="closeM">✕</button></div>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 12px">This Pages build is demo-first. Handles power caption templates. Full Twitch load ships in the Vercel/source app.</p>
+      <label class="field" style="margin-bottom:10px"><span>Default channel</span><input class="input" id="sCh" value="${esc(state.settings.defaultChannel)}" /></label>
+      <label class="field" style="margin-bottom:10px"><span>Twitch handle (captions)</span><input class="input" id="sTh" value="${esc(state.settings.channelHandle)}" /></label>
+      <label class="field" style="margin-bottom:10px"><span>X handle</span><input class="input" id="sXh" value="${esc(state.settings.xHandle)}" /></label>
+      <label class="field" style="margin-bottom:14px"><span>Hashtag pack</span><input class="input" id="sTags" value="${esc(state.settings.hashtagPack)}" /></label>
+      <button type="button" class="btn btn-primary" style="width:100%;height:44px" id="saveS">Done</button>
+    </div></div>`;
+    const close = () => { m.innerHTML = ""; };
+    m.querySelector(".modal-bg").onclick = (e) => { if (e.target.classList.contains("modal-bg")) close(); };
+    document.getElementById("closeM").onclick = close;
+    document.getElementById("saveS").onclick = () => {
+      state.settings.defaultChannel = document.getElementById("sCh").value.trim();
+      state.settings.channelHandle = document.getElementById("sTh").value.trim();
+      state.settings.xHandle = document.getElementById("sXh").value.trim();
+      state.settings.hashtagPack = document.getElementById("sTags").value.trim();
+      save();
+      const clip = selected();
+      if (clip) state.caption = buildCaption(clip, state.platform, state.hook);
+      toast("Settings saved");
+      close(); render();
+    };
+  };
+
+  document.getElementById("btnQueue").onclick = () => {
+    const m = document.getElementById("modals");
+    if (!state.queue.length) {
+      m.innerHTML = `<div class="modal-bg"><div class="modal">
+        <div class="modal-head"><h2>Post queue</h2><button type="button" class="btn btn-icon" id="closeM">✕</button></div>
+        <p style="color:var(--muted);font-size:14px">Queue is empty. Draft a caption and hit Queue.</p>
+      </div></div>`;
+    } else {
+      m.innerHTML = `<div class="modal-bg"><div class="modal">
+        <div class="modal-head"><h2>Post queue (${state.queue.length})</h2><button type="button" class="btn btn-icon" id="closeM">✕</button></div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          ${state.queue.map((item, i) => `
+            <div style="border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--bg)">
+              <div style="display:flex;justify-content:space-between;gap:8px">
+                <strong style="font-size:13px">${esc(item.clip.title)}</strong>
+                <button type="button" class="btn btn-icon rm" data-i="${i}">🗑</button>
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin:6px 0">${esc(item.platform.toUpperCase())} · ${esc(item.notes)}</div>
+              <pre style="white-space:pre-wrap;font-family:var(--mono);font-size:11px;color:var(--subtle);margin:0 0 8px">${esc(item.caption.slice(0,160))}${item.caption.length>160?"…":""}</pre>
+              <button type="button" class="btn cp" data-i="${i}">Copy</button>
+            </div>`).join("")}
+        </div>
+      </div></div>`;
+      m.querySelectorAll(".rm").forEach((b) => {
+        b.onclick = () => {
+          state.queue.splice(+b.getAttribute("data-i"), 1);
+          save(); document.getElementById("btnQueue").click();
+        };
+      });
+      m.querySelectorAll(".cp").forEach((b) => {
+        b.onclick = () => copy(state.queue[+b.getAttribute("data-i")].caption, "Queue caption copied");
+      });
+    }
+    const close = () => { m.innerHTML = ""; };
+    m.querySelector(".modal-bg").onclick = (e) => { if (e.target.classList.contains("modal-bg")) close(); };
+    document.getElementById("closeM").onclick = close;
+  };
+
+  reseedCaption();
+  render();
+})();
+  </script>
+</body>
+</html>

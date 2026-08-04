@@ -1,0 +1,14 @@
+node_modules
+dist
+.vercel
+.output
+.nitro
+.tanstack
+*.log
+.env
+.env.*
+.DS_Store
+.pglite
+screenshots
+attachments
+artifacts
