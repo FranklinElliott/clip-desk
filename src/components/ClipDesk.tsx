@@ -92,7 +92,7 @@ export function ClipDesk() {
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode>("demo");
-  const [channel, setChannel] = useState("creeationally");
+  const [channel, setChannel] = useState("lacy");
   const [clips, setClips] = useState<ClipItem[]>(DEMO_CLIPS);
   const [selectedId, setSelectedId] = useState<string | null>(DEMO_CLIPS[0]?.id ?? null);
   const [loading, setLoading] = useState(false);
@@ -210,7 +210,7 @@ export function ClipDesk() {
     setClips(DEMO_CLIPS);
     setSelectedId(DEMO_CLIPS[0]?.id ?? null);
     setError("");
-    toast.message("Demo clips loaded");
+    toast.message("Demo clips loaded (Lacy)");
   }
 
   function pickHook(h: string) {
@@ -225,7 +225,7 @@ export function ClipDesk() {
       toast.success(label);
       setTimeout(() => setCopied(false), 1200);
     } catch {
-      toast.error("Could not copy — select and copy manually");
+      toast.error("Could not copy - select and copy manually");
     }
   }
 
@@ -236,7 +236,7 @@ export function ClipDesk() {
       hook,
       caption,
       platform,
-      notes: `Trim ${trimStart}%–${trimEnd}% · ${scoreLabel(viralScore(selected))} score`,
+      notes: `Trim ${trimStart}%-${trimEnd}% · ${scoreLabel(viralScore(selected))} score`,
       trimStart,
       trimEnd,
       addedAt: Date.now(),
@@ -265,7 +265,7 @@ export function ClipDesk() {
                 Clip Desk
               </h1>
               <p className="truncate text-xs text-muted">
-                Find peaks · draft posts · ship shorts
+                Lacy clips · draft posts · ship shorts
               </p>
             </div>
           </div>
@@ -319,7 +319,7 @@ export function ClipDesk() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") void loadLive();
                     }}
-                    placeholder="creeationally"
+                    placeholder="lacy"
                     className="h-11 w-full rounded-xl border border-border bg-bg pl-10 pr-3 text-sm text-fg outline-none placeholder:text-subtle focus:border-border-strong"
                   />
                 </div>
@@ -357,7 +357,7 @@ export function ClipDesk() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter title, game, creator…"
+                  placeholder="Filter title, game, creator..."
                   className="h-10 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg outline-none placeholder:text-subtle focus:border-border-strong"
                 />
               </div>
@@ -501,7 +501,7 @@ export function ClipDesk() {
                       Suggested trim window
                     </span>
                     <span className="tabular">
-                      {trimStart}% – {trimEnd}%
+                      {trimStart}% - {trimEnd}%
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -715,7 +715,7 @@ export function ClipDesk() {
         <Modal title="Settings" onClose={() => setShowSettings(false)}>
           <div className="space-y-4">
             <p className="text-sm text-muted">
-              Create an app at{" "}
+              Default streamer is <strong className="text-fg">Lacy</strong>. Create an app at{" "}
               <a
                 className="text-fg underline decoration-border-strong underline-offset-2"
                 href="https://dev.twitch.tv/console/apps"
@@ -723,9 +723,8 @@ export function ClipDesk() {
                 rel="noreferrer"
               >
                 Twitch Developer Console
-              </a>
-              . Client secret stays in your browser and is only sent to this app's
-              server when loading clips — never commit secrets.
+              </a>{" "}
+              for live clip loading.
             </p>
             <Field
               label="Twitch Client ID"
@@ -810,7 +809,7 @@ export function ClipDesk() {
                   </p>
                   <p className="mb-2 whitespace-pre-wrap font-mono text-xs text-subtle">
                     {item.caption.slice(0, 160)}
-                    {item.caption.length > 160 ? "…" : ""}
+                    {item.caption.length > 160 ? "..." : ""}
                   </p>
                   <button
                     type="button"
@@ -828,7 +827,7 @@ export function ClipDesk() {
       )}
 
       <footer className="border-t border-border py-6 text-center text-xs text-subtle">
-        Clip Desk · pick the peak · caption for mute · post while it's hot
+        Clip Desk · Lacy · pick the peak · caption for mute · post while it is hot
       </footer>
     </div>
   );

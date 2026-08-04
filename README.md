@@ -4,6 +4,8 @@
 
 [![GitHub](https://img.shields.io/badge/repo-clip--desk-181717?logo=github)](https://github.com/FranklinElliott/clip-desk)
 
+Default streamer: **Lacy** (`lacy` on Twitch).
+
 Clip Desk is a streamer / clipping-channel workbench: browse clips, score scroll-stop potential, generate platform-ready captions (X, TikTok, YouTube Shorts, Instagram Reels), mark trim windows, and queue posts.
 
 ## Live demo (static / GitHub Pages)

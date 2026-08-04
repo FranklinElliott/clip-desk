@@ -35,7 +35,7 @@ export type QueueItem = {
   addedAt: number;
 };
 
-const STORAGE_KEY = "clip-desk-v1";
+const STORAGE_KEY = "clip-desk-v2";
 
 export type DeskSettings = {
   clientId: string;
@@ -55,10 +55,10 @@ export type DeskState = {
 export const DEFAULT_SETTINGS: DeskSettings = {
   clientId: "",
   clientSecret: "",
-  defaultChannel: "creeationally",
-  xHandle: "dies_nox",
-  channelHandle: "creeationally",
-  hashtagPack: "#Twitch #Gaming #Clips #Streamer",
+  defaultChannel: "lacy",
+  xHandle: "Lacy",
+  channelHandle: "Lacy",
+  hashtagPack: "#Twitch #Gaming #Clips #Streamer #Lacy",
 };
 
 export function loadDeskState(): DeskState {
@@ -109,7 +109,7 @@ export function relativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString();
 }
 
-/** Rough “scroll-stop” score from length + views + title energy */
+/** Rough scroll-stop score from length + views + title energy */
 export function viralScore(clip: ClipItem): number {
   const len = clip.duration;
   const lengthScore =
@@ -148,35 +148,35 @@ export function scoreLabel(score: number): string {
 }
 
 const HOOKS: Record<HookStyle, (c: ClipItem) => string[]> = {
-  shock: (c) => [
-    `This ${c.duration < 20 ? "clip" : "moment"} should not be legal`,
-    `Nobody was ready for this`,
-    `I rewound this 4 times`,
+  shock: () => [
+    "This moment should not be legal",
+    "Nobody was ready for this",
+    "I rewound this 4 times",
   ],
   curiosity: (c) => [
     `Watch the last ${Math.min(5, Math.max(2, Math.round(c.duration * 0.2)))} seconds`,
-    `You will not guess how this ends`,
-    `The setup is quiet. The ending is not.`,
+    "You will not guess how this ends",
+    "The setup is quiet. The ending is not.",
   ],
   challenge: () => [
-    `Try not to scream`,
-    `Rate this play 1–10`,
-    `Would you take this fight?`,
+    "Try not to scream",
+    "Rate this play 1-10",
+    "Would you take this fight?",
   ],
   reaction: (c) => [
     `${c.broadcasterName}'s face says everything`,
-    `Chat broke for a reason`,
-    `The reaction is the content`,
+    "Chat broke for a reason",
+    "The reaction is the content",
   ],
   clutch: () => [
-    `Clutch or kick?`,
-    `One life. One chance.`,
-    `This is why we watch live`,
+    "Clutch or kick?",
+    "One life. One chance.",
+    "This is why we watch live",
   ],
   fail: () => [
-    `The confidence was unmatched`,
-    `Almost legendary… almost`,
-    `Peak gaming right here`,
+    "The confidence was unmatched",
+    "Almost legendary... almost",
+    "Peak gaming right here",
   ],
 };
 
@@ -194,38 +194,38 @@ export function buildCaption(opts: {
   const { clip, platform, hook, settings, includeLink = true } = opts;
   const tags = settings.hashtagPack.trim();
   const streamer = settings.channelHandle || clip.broadcasterName;
+  const handle = streamer.replace(/^@/, "");
   const link = includeLink ? `\n\n${clip.url}` : "";
 
   if (platform === "x") {
-    const base = `${hook}\n\n${clip.title}\n\n@${streamer.replace(/^@/, "")}${link}\n${tags}`;
+    const base = `${hook}\n\n${clip.title}\n\n@${handle}${link}\n${tags}`;
     return base.slice(0, 280);
   }
 
   if (platform === "tiktok") {
-    return `${hook}\n\n${clip.title}\n\nFull stream: twitch.tv/${streamer.replace(/^@/, "")}\n\n${tags} #FYP #GamingClips #TwitchClips`;
+    return `${hook}\n\n${clip.title}\n\nFull stream: twitch.tv/${handle.toLowerCase()}\n\n${tags} #FYP #GamingClips #TwitchClips`;
   }
 
   if (platform === "youtube") {
-    return `${hook} | ${clip.title}\n\nClipped from ${clip.broadcasterName}'s stream.\nWatch live: https://twitch.tv/${streamer.replace(/^@/, "")}\n\n${tags}\n\n#Shorts #Twitch #Gaming`;
+    return `${hook} | ${clip.title}\n\nClipped from ${clip.broadcasterName}'s stream.\nWatch live: https://twitch.tv/${handle.toLowerCase()}\n\n${tags}\n\n#Shorts #Twitch #Gaming`;
   }
 
-  // instagram
-  return `${hook}\n\n${clip.title}\n\nFrom @${streamer.replace(/^@/, "")} on Twitch${link}\n\n${tags} #Reels #Gaming #Clips`;
+  return `${hook}\n\n${clip.title}\n\nFrom @${handle} on Twitch${link}\n\n${tags} #Reels #Gaming #Clips`;
 }
 
 export function editTips(clip: ClipItem): string[] {
   const tips: string[] = [];
   if (clip.duration > 35) {
-    tips.push("Trim to the peak 12–25s — cut setup, end on the punchline.");
+    tips.push("Trim to the peak 12-25s - cut setup, end on the punchline.");
   } else if (clip.duration < 8) {
-    tips.push("Short is good — burn a bold hook on-screen in the first second.");
+    tips.push("Short is good - burn a bold hook on-screen in the first second.");
   } else {
-    tips.push("Length is in the sweet zone. Keep the first 1–2s high-energy.");
+    tips.push("Length is in the sweet zone. Keep the first 1-2s high-energy.");
   }
-  tips.push("Add burned-in captions — most people watch muted.");
+  tips.push("Add burned-in captions - most people watch muted.");
   tips.push("Export 9:16 for TikTok / Reels / Shorts; keep action centered.");
   if (clip.viewCount < 50) {
-    tips.push("Low views now is fine — post while the stream energy is fresh.");
+    tips.push("Low views now is fine - post while the stream energy is fresh.");
   }
   tips.push("One idea per clip. If there are two jokes, make two posts.");
   return tips;
@@ -235,26 +235,25 @@ export function editTips(clip: ClipItem): string[] {
 export const DEMO_CLIPS: ClipItem[] = [
   {
     id: "demo-clutch-01",
-    url: "https://clips.twitch.tv/demo-clutch-01",
-    embedUrl: "https://clips.twitch.tv/embed?clip=demo-clutch-01&parent=localhost",
-    title: "1v3 clutch with 3 HP left — chat lost it",
-    broadcasterName: "Creeationally",
+    url: "https://www.twitch.tv/lacy",
+    embedUrl: "",
+    title: "1v3 clutch with 3 HP left - chat lost it",
+    broadcasterName: "Lacy",
     broadcasterId: "demo",
-    creatorName: "Creeationally",
+    creatorName: "Lacy",
     gameId: "0",
     gameName: "Call of Duty",
     viewCount: 12840,
     duration: 18.4,
     createdAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
-    thumbnailUrl:
-      "https://static-cdn.jtvnw.net/ttv-static/404_preview-480x272.jpg",
+    thumbnailUrl: "",
   },
   {
     id: "demo-fail-02",
-    url: "https://clips.twitch.tv/demo-fail-02",
-    embedUrl: "https://clips.twitch.tv/embed?clip=demo-fail-02&parent=localhost",
-    title: "Perfect setup… and then THIS happens",
-    broadcasterName: "Creeationally",
+    url: "https://www.twitch.tv/lacy",
+    embedUrl: "",
+    title: "Perfect setup... and then THIS happens",
+    broadcasterName: "Lacy",
     broadcasterId: "demo",
     creatorName: "mod_clip",
     gameId: "0",
@@ -262,15 +261,14 @@ export const DEMO_CLIPS: ClipItem[] = [
     viewCount: 9201,
     duration: 12.1,
     createdAt: new Date(Date.now() - 22 * 3_600_000).toISOString(),
-    thumbnailUrl:
-      "https://static-cdn.jtvnw.net/ttv-static/404_preview-480x272.jpg",
+    thumbnailUrl: "",
   },
   {
     id: "demo-rage-03",
-    url: "https://clips.twitch.tv/demo-rage-03",
-    embedUrl: "https://clips.twitch.tv/embed?clip=demo-rage-03&parent=localhost",
+    url: "https://www.twitch.tv/lacy",
+    embedUrl: "",
     title: "The most confident push of the night",
-    broadcasterName: "Creeationally",
+    broadcasterName: "Lacy",
     broadcasterId: "demo",
     creatorName: "viewer42",
     gameId: "0",
@@ -278,31 +276,29 @@ export const DEMO_CLIPS: ClipItem[] = [
     viewCount: 5402,
     duration: 24.8,
     createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
-    thumbnailUrl:
-      "https://static-cdn.jtvnw.net/ttv-static/404_preview-480x272.jpg",
+    thumbnailUrl: "",
   },
   {
     id: "demo-funny-04",
-    url: "https://clips.twitch.tv/demo-funny-04",
-    embedUrl: "https://clips.twitch.tv/embed?clip=demo-funny-04&parent=localhost",
+    url: "https://www.twitch.tv/lacy",
+    embedUrl: "",
     title: "When the plan meets reality",
-    broadcasterName: "Creeationally",
+    broadcasterName: "Lacy",
     broadcasterId: "demo",
-    creatorName: "Creeationally",
+    creatorName: "Lacy",
     gameId: "0",
     gameName: "Variety",
     viewCount: 21003,
     duration: 15.0,
     createdAt: new Date(Date.now() - 8 * 3_600_000).toISOString(),
-    thumbnailUrl:
-      "https://static-cdn.jtvnw.net/ttv-static/404_preview-480x272.jpg",
+    thumbnailUrl: "",
   },
   {
     id: "demo-ace-05",
-    url: "https://clips.twitch.tv/demo-ace-05",
-    embedUrl: "https://clips.twitch.tv/embed?clip=demo-ace-05&parent=localhost",
-    title: "Insane ace — no audio needed",
-    broadcasterName: "Creeationally",
+    url: "https://www.twitch.tv/lacy",
+    embedUrl: "",
+    title: "Insane ace - no audio needed",
+    broadcasterName: "Lacy",
     broadcasterId: "demo",
     creatorName: "clip_bot",
     gameId: "0",
@@ -310,15 +306,14 @@ export const DEMO_CLIPS: ClipItem[] = [
     viewCount: 3310,
     duration: 29.2,
     createdAt: new Date(Date.now() - 30 * 3_600_000).toISOString(),
-    thumbnailUrl:
-      "https://static-cdn.jtvnw.net/ttv-static/404_preview-480x272.jpg",
+    thumbnailUrl: "",
   },
   {
     id: "demo-long-06",
-    url: "https://clips.twitch.tv/demo-long-06",
-    embedUrl: "https://clips.twitch.tv/embed?clip=demo-long-06&parent=localhost",
-    title: "Full fight — needs a hard trim for Shorts",
-    broadcasterName: "Creeationally",
+    url: "https://www.twitch.tv/lacy",
+    embedUrl: "",
+    title: "Full fight - needs a hard trim for Shorts",
+    broadcasterName: "Lacy",
     broadcasterId: "demo",
     creatorName: "editor",
     gameId: "0",
@@ -326,7 +321,6 @@ export const DEMO_CLIPS: ClipItem[] = [
     viewCount: 890,
     duration: 52.0,
     createdAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
-    thumbnailUrl:
-      "https://static-cdn.jtvnw.net/ttv-static/404_preview-480x272.jpg",
+    thumbnailUrl: "",
   },
 ];
