@@ -219,6 +219,38 @@
       .clip, .btn, .toast, .modal, .modal-bg { transition: none !important; animation: none !important; }
     }
 
+/* RESPONSIVE-POLISH */
+
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; }
+body { overflow-x: clip; min-height: 100dvh; }
+.wrap {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  padding-bottom: max(40px, calc(32px + env(safe-area-inset-bottom)));
+}
+.bar {
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+.btn { min-height: 44px; touch-action: manipulation; }
+.btn-icon { min-width: 44px; }
+.input { font-size: 16px; min-height: 44px; }
+@media (min-width: 640px) { .input { font-size: 14px; } }
+.chip { min-height: 36px; touch-action: manipulation; }
+@media (max-width: 419px) {
+  .brand p { display: none; }
+  .ml-auto .pill { display: none; }
+  .row .btn-primary, .row .btn:not(.chip) { flex: 1 1 auto; justify-content: center; }
+  .layout { padding-top: 14px; }
+}
+.modal {
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  max-height: min(90dvh, 100%);
+}
+.clip { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+footer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+
+/* END-RESPONSIVE-POLISH */
 </style>
 </head>
 <body>
